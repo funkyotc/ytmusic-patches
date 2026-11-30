@@ -1,3 +1,9 @@
+## [1.0.0-dev.5](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.4...v1.0.0-dev.5) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* retry adding shuffle button after browse id is bound ([ac64628](https://github.com/funkyotc/ytmusic-patches/commit/ac64628b054d0f0f0df8041c7d7cb5473cc00235))
+
 ## [1.0.0-dev.4](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.3...v1.0.0-dev.4) (2026-11-30)
 
 ### ✨ New Features

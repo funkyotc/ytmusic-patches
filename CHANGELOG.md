@@ -1,3 +1,9 @@
+## [1.0.0-dev.3](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-11-30)
+
+### ✨ New Features
+
+* add shuffle play button patch with settings toggle ([e92c625](https://github.com/funkyotc/ytmusic-patches/commit/e92c625f5607e3bca7a739e5e1e1e181534c02dc))
+
 ## [1.0.0-dev.2](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-11-30)
 
 ### ✨ New Features

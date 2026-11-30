@@ -19,21 +19,40 @@ public final class ShufflePlayButton {
     private static final String VIEW_TAG = "funky_shuffle_play_button";
 
     private static String browseId = "";
+    private static java.lang.ref.WeakReference<View> rootRef = new java.lang.ref.WeakReference<>(null);
+
+    /** Injection point. */
+    public static void setRootView(View root) {
+        Log.d(TAG, "setRootView: " + root);
+        rootRef = new java.lang.ref.WeakReference<>(root);
+        tryAddButton();
+    }
 
     /** Injection point. */
     public static void setBrowseId(String id) {
         browseId = id != null ? id : "";
+        Log.d(TAG, "setBrowseId: " + browseId);
+        tryAddButton();
     }
 
-    /** Injection point. */
-    public static void onHeaderCreated(View root) {
+    private static void tryAddButton() {
         try {
-            if (!browseId.startsWith("VL")) return;
+            View root = rootRef.get();
+            if (root == null) {
+                Log.d(TAG, "tryAddButton: no root view yet");
+                return;
+            }
+            if (!browseId.startsWith("VL")) {
+                Log.d(TAG, "tryAddButton: not a playlist: " + browseId);
+                return;
+            }
 
             Context context = root.getContext();
             SharedPreferences preferences = context.getSharedPreferences(
                     context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
-            if (!preferences.getBoolean(PREFERENCE_KEY, false)) return;
+            boolean enabled = preferences.getBoolean(PREFERENCE_KEY, false);
+            Log.d(TAG, "tryAddButton: preference=" + enabled);
+            if (!enabled) return;
 
             int anchorId = context.getResources().getIdentifier(
                     "top_level_menu_buttons_anchor", "id", context.getPackageName());
@@ -71,6 +90,7 @@ public final class ShufflePlayButton {
             }
 
             container.addView(button);
+            Log.d(TAG, "tryAddButton: button added");
             button.setOnClickListener(v -> {
                 String id = browseId;
                 if (!id.startsWith("VL")) return;

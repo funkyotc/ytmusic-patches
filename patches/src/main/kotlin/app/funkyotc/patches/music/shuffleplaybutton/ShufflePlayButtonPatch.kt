@@ -53,7 +53,7 @@ val shufflePlayButtonPatch = patch(
         HeaderConstructorFingerprint.method.apply {
             addInstructions(
                 implementation!!.instructions.size - 1,
-                "invoke-static { p3 }, $EXTENSION_CLASS->onHeaderCreated(Landroid/view/View;)V"
+                "invoke-static { p3 }, $EXTENSION_CLASS->setRootView(Landroid/view/View;)V"
             )
         }
     }

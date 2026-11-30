@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-30T05:30:32",
-  "description": "## [1.0.0-dev.6](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.5...v1.0.0-dev.6) (2026-11-30)\n\n### 🐛 Bug Fixes\n\n* repurpose the comment button for shuffle play ([df6c8ab](https://github.com/funkyotc/ytmusic-patches/commit/df6c8ab202359dec71f5038b17a6d4eca760640b))",
-  "download_url": "https://github.com/funkyotc/ytmusic-patches/releases/download/v1.0.0-dev.6/patches-1.0.0-dev.6.mpp",
+  "created_at": "2026-11-30T06:10:49",
+  "description": "## [1.0.0-dev.7](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.6...v1.0.0-dev.7) (2026-11-30)\n\n### 🐛 Bug Fixes\n\n* read shuffle preference from device-protected storage ([63ed1d3](https://github.com/funkyotc/ytmusic-patches/commit/63ed1d3c16db4dc4c3900761d3be0ba01eaf4e16))",
+  "download_url": "https://github.com/funkyotc/ytmusic-patches/releases/download/v1.0.0-dev.7/patches-1.0.0-dev.7.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.6"
+  "version": "1.0.0-dev.7"
 }

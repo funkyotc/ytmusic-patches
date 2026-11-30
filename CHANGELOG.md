@@ -1,3 +1,9 @@
+## [1.0.0-dev.10](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.9...v1.0.0-dev.10) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* play and shuffle fallback when playlist id is unavailable ([a90093b](https://github.com/funkyotc/ytmusic-patches/commit/a90093b171918eb6e8c556b4c605919cbe0577a1))
+
 ## [1.0.0-dev.9](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.8...v1.0.0-dev.9) (2026-11-30)
 
 ### 🐛 Bug Fixes

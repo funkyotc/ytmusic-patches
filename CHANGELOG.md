@@ -1,3 +1,9 @@
+## [1.0.0-dev.6](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.5...v1.0.0-dev.6) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* repurpose the comment button for shuffle play ([df6c8ab](https://github.com/funkyotc/ytmusic-patches/commit/df6c8ab202359dec71f5038b17a6d4eca760640b))
+
 ## [1.0.0-dev.5](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.4...v1.0.0-dev.5) (2026-11-30)
 
 ### 🐛 Bug Fixes

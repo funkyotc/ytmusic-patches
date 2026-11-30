@@ -56,9 +56,7 @@ public final class ShufflePlayButton {
             }
 
             Context context = root.getContext();
-            SharedPreferences preferences = context.getSharedPreferences(
-                    context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
-            boolean enabled = preferences.getBoolean(PREFERENCE_KEY, false);
+            boolean enabled = isPreferenceEnabled(context);
             Log.d(TAG, "tryAddButton: preference=" + enabled);
             if (!enabled) return;
 
@@ -149,6 +147,33 @@ public final class ShufflePlayButton {
         container.addView(button);
         button.setOnClickListener(shuffleListener(context));
         Log.d(TAG, "tryAddButton: standalone button added");
+    }
+
+    private static boolean isPreferenceEnabled(Context context) {
+        String defaultName = context.getPackageName() + "_preferences";
+        String[] names = { defaultName, "preferences", "funky_settings" };
+        android.content.Context[] contexts = { context };
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            contexts = new android.content.Context[] { context, context.createDeviceProtectedStorageContext() };
+        }
+        for (android.content.Context candidate : contexts) {
+            for (String name : names) {
+                SharedPreferences preferences = candidate.getSharedPreferences(name, Context.MODE_PRIVATE);
+                if (preferences.getBoolean(PREFERENCE_KEY, false)) {
+                    Log.d(TAG, "isPreferenceEnabled: found in " + name
+                            + (candidate == context ? " (credential)" : " (device protected)"));
+                    return true;
+                }
+            }
+        }
+        java.io.File dir = new java.io.File(context.getFilesDir().getParentFile(), "shared_prefs");
+        java.io.File[] files = dir.listFiles();
+        StringBuilder found = new StringBuilder();
+        if (files != null) {
+            for (java.io.File file : files) found.append(file.getName()).append(' ');
+        }
+        Log.d(TAG, "isPreferenceEnabled: not found; files=" + found);
+        return false;
     }
 
     private static View.OnClickListener shuffleListener(Context context) {

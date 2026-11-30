@@ -3,6 +3,7 @@ package app.funkyotc.extension.music;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.util.Log;
 import android.util.TypedValue;
@@ -11,12 +12,17 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @SuppressWarnings("unused")
 public final class ShufflePlayButton {
 
     private static final String TAG = "funkyShuffle";
     private static final String PREFERENCE_KEY = "funky_shuffle_play_button";
     private static final String VIEW_TAG = "funky_shuffle_play_button";
+    private static final String COMMENT_ICON = "yt_outline_message_bubble_right_vd_theme_24";
+    private static final String SHUFFLE_ICON = "yt_outline_experimental_shuffle_vd_theme_24";
 
     private static String browseId = "";
     private static java.lang.ref.WeakReference<View> rootRef = new java.lang.ref.WeakReference<>(null);
@@ -33,6 +39,8 @@ public final class ShufflePlayButton {
         browseId = id != null ? id : "";
         Log.d(TAG, "setBrowseId: " + browseId);
         tryAddButton();
+        View root = rootRef.get();
+        if (root != null) root.postDelayed(ShufflePlayButton::tryAddButton, 500);
     }
 
     private static void tryAddButton() {
@@ -54,54 +62,104 @@ public final class ShufflePlayButton {
             Log.d(TAG, "tryAddButton: preference=" + enabled);
             if (!enabled) return;
 
-            int anchorId = context.getResources().getIdentifier(
-                    "top_level_menu_buttons_anchor", "id", context.getPackageName());
-            int contextualId = context.getResources().getIdentifier(
-                    "contextual_menu_anchor", "id", context.getPackageName());
-            int subtitleId = context.getResources().getIdentifier(
-                    "entity_header_subtitle_container", "id", context.getPackageName());
-            int drawableId = context.getResources().getIdentifier(
-                    "yt_outline_experimental_shuffle_vd_theme_24", "drawable", context.getPackageName());
-            if (anchorId == 0 || drawableId == 0) return;
+            int shuffleDrawableId = context.getResources().getIdentifier(
+                    SHUFFLE_ICON, "drawable", context.getPackageName());
+            if (shuffleDrawableId == 0) return;
 
-            View anchor = root.findViewById(anchorId);
-            if (anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
-            ViewGroup container = (ViewGroup) anchor.getParent();
-            if (container.findViewWithTag(VIEW_TAG) != null) return;
+            // Preferred: repurpose the existing comment button in the header button row.
+            if (replaceCommentButton(root, context, shuffleDrawableId)) return;
 
-            float density = context.getResources().getDisplayMetrics().density;
-            int size = (int) (36 * density);
-            int margin = (int) (8 * density);
-
-            ImageView button = new ImageView(context);
-            button.setTag(VIEW_TAG);
-            button.setImageResource(drawableId);
-            button.setContentDescription("Shuffle play");
-
-            if (container instanceof RelativeLayout) {
-                RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(size, size);
-                if (subtitleId != 0) params.addRule(RelativeLayout.BELOW, subtitleId);
-                int toEndOf = contextualId != 0 ? contextualId : anchorId;
-                params.addRule(RelativeLayout.END_OF, toEndOf);
-                params.setMarginStart(margin);
-                button.setLayoutParams(params);
-            } else {
-                button.setLayoutParams(new ViewGroup.LayoutParams(size, size));
-            }
-
-            container.addView(button);
-            Log.d(TAG, "tryAddButton: button added");
-            button.setOnClickListener(v -> {
-                String id = browseId;
-                if (!id.startsWith("VL")) return;
-                Intent intent = new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://music.youtube.com/watch?list=" + id + "&shuffle=1"));
-                intent.setPackage(context.getPackageName());
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(intent);
-            });
+            // Fallback: add a standalone button beside the header buttons.
+            addStandaloneButton(root, context, shuffleDrawableId);
         } catch (Exception ex) {
-            Log.e(TAG, "onHeaderCreated failure", ex);
+            Log.e(TAG, "tryAddButton failure", ex);
         }
+    }
+
+    private static boolean replaceCommentButton(View root, Context context, int shuffleDrawableId) {
+        int commentDrawableId = context.getResources().getIdentifier(
+                COMMENT_ICON, "drawable", context.getPackageName());
+        if (commentDrawableId == 0) return false;
+
+        Drawable commentDrawable = context.getDrawable(commentDrawableId);
+        if (commentDrawable == null) return false;
+        Drawable.ConstantState commentState = commentDrawable.getConstantState();
+
+        List<ImageView> imageViews = new ArrayList<>();
+        collectImageViews(root, imageViews);
+        for (ImageView imageView : imageViews) {
+            Drawable current = imageView.getDrawable();
+            if (current == null || current.getConstantState() != commentState) continue;
+            if (VIEW_TAG.equals(imageView.getTag())) return true;
+
+            imageView.setImageResource(shuffleDrawableId);
+            imageView.setContentDescription("Shuffle play");
+            imageView.setTag(VIEW_TAG);
+            imageView.setOnClickListener(shuffleListener(context));
+            Log.d(TAG, "tryAddButton: replaced comment button");
+            return true;
+        }
+        return false;
+    }
+
+    private static void collectImageViews(View view, List<ImageView> output) {
+        if (view instanceof ImageView) output.add((ImageView) view);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectImageViews(group.getChildAt(i), output);
+            }
+        }
+    }
+
+    private static void addStandaloneButton(View root, Context context, int shuffleDrawableId) {
+        int anchorId = context.getResources().getIdentifier(
+                "top_level_menu_buttons_anchor", "id", context.getPackageName());
+        int contextualId = context.getResources().getIdentifier(
+                "contextual_menu_anchor", "id", context.getPackageName());
+        int subtitleId = context.getResources().getIdentifier(
+                "entity_header_subtitle_container", "id", context.getPackageName());
+        if (anchorId == 0) return;
+
+        View anchor = root.findViewById(anchorId);
+        if (anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
+        ViewGroup container = (ViewGroup) anchor.getParent();
+        if (container.findViewWithTag(VIEW_TAG) != null) return;
+
+        float density = context.getResources().getDisplayMetrics().density;
+        int size = (int) (36 * density);
+        int margin = (int) (8 * density);
+
+        ImageView button = new ImageView(context);
+        button.setTag(VIEW_TAG);
+        button.setImageResource(shuffleDrawableId);
+        button.setContentDescription("Shuffle play");
+
+        if (container instanceof RelativeLayout) {
+            RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(size, size);
+            if (subtitleId != 0) params.addRule(RelativeLayout.BELOW, subtitleId);
+            int toEndOf = contextualId != 0 ? contextualId : anchorId;
+            params.addRule(RelativeLayout.END_OF, toEndOf);
+            params.setMarginStart(margin);
+            button.setLayoutParams(params);
+        } else {
+            button.setLayoutParams(new ViewGroup.LayoutParams(size, size));
+        }
+
+        container.addView(button);
+        button.setOnClickListener(shuffleListener(context));
+        Log.d(TAG, "tryAddButton: standalone button added");
+    }
+
+    private static View.OnClickListener shuffleListener(Context context) {
+        return v -> {
+            String id = browseId;
+            if (!id.startsWith("VL")) return;
+            Intent intent = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://music.youtube.com/watch?list=" + id + "&shuffle=1"));
+            intent.setPackage(context.getPackageName());
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        };
     }
 }

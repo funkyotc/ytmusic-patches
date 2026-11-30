@@ -35,32 +35,31 @@ video streams**, **Crossfade**, **Sonos Cast**, **Remember shuffle state**, and
 **Remove background playback restrictions**. Symptom: music stops silently while casting to
 Google Home; app state afterwards not confirmed.
 
-Ranked suspects:
-1. **Spoof video streams + Cast** — documented to interrupt cast playback (speaker may say
-   "too many devices"/"Time for a break?"); upstream PR #3899 notes that suppressing the
-   stream fetch alone is insufficient, the player request for queued songs must also be
-   suppressed while a remote route is selected.
-2. **Crossfade ↔ Cast session** — upstream issue #1549; the patch has an
-   `isAudioRoutedToCast()` guard to avoid swapping players while casting. Long sessions may
-   still drop.
-3. **microG binder leak** — old microG lacking `BIND_CAST_DEVICE_CONTROLLER_SERVICE` loops
-   `bindService` and gets the app killed after ~15–30 min (Morphe #4602/#5209). Fixed in
-   MicroG-RE 7.3.0.
-4. **Queue continuation / screen-off** — `nyv.u(int)` requests more queue items only when
-   fewer than 10 remain; `nza` drops requests while one is in flight. If continuation stalls
-   during a remote session the queue simply ends.
+The user confirmed this also happens on stock YouTube Music, and that only **GmsCore support**
+is enabled (Spoof video streams, Crossfade and Sonos Cast are present but switched off). The app
+is still running when playback stops. That rules out the patch-related suspects and points to
+the stock queue window: `nyv.u(int)` asks the server for more Up Next songs only when fewer than
+10 remain. A cast session can therefore run out of loaded songs after roughly 1–2 hours and
+simply stop.
 
-**Next diagnostic step (needs a device):** capture logcat around the stop
-(`MDX.CastSdkClient`, `MusicPlaybackQueue`, `PlaybackQueueContReq`, "too many devices",
-"Time for a break?"), plus `dumpsys activity exit-info` to detect a binder kill, and check
-the installed microG version. Then bisect by disabling Spoof video streams → Crossfade →
-Sonos Cast one at a time.
+**Patch implemented:** `Long cast playback`
+(`patches/src/main/kotlin/app/funkyotc/patches/music/cast/LongCastPlaybackPatch.kt`) changes that
+threshold from 10 to 60, so continuation is requested while there is still a large buffer.
+`nza` still prevents more than one request being in flight at a time.
 
-**Planned patch:** `Cast session keepalive` — while `MediaRouter.getSelectedRoute(TYPE_LIVE_AUDIO)`
-is remote, hold a partial wake lock and high-performance Wi-Fi lock, and retry queue
-continuation when fewer than 10 items remain. Model on upstream `SonosCastManager`
-(`STARTED_POLLS_BEFORE_RESTART`, 1-minute renewed wake lock). Optionally suppress the
-spoof-video-streams player request while casting.
+**Validation:** `--validate` patch run applies all three patches; the new fingerprint matches
+only `MusicPlaybackQueue.u(int)` in the same class as the shuffle fingerprint.
+
+**Still to verify on a device:** a full overnight cast. If it still stops, capture logcat with
+`scripts/capture-cast-log.ps1` and inspect `PlaybackQueueContReq` errors. A stronger variant
+would also force the `Z()` config flag false and hold a partial wake lock / Wi-Fi lock while a
+remote route is selected (modeled on upstream `SonosCastManager`), but that is a larger change
+and should only be done if the threshold change is insufficient.
+
+Earlier patch-related suspects, kept for reference if the configuration changes:
+- **Spoof video streams + Cast** — upstream PR #3899 / issue #3632.
+- **Crossfade ↔ Cast session** — upstream issue #1549.
+- **microG binder leak** — old microG can get the app killed after ~15–30 min (#4602/#5209).
 
 ## 3. Shuffle-play button next to the playlist play button — implemented
 

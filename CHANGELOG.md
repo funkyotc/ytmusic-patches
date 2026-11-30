@@ -1,3 +1,9 @@
+## [1.0.0-dev.9](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.8...v1.0.0-dev.9) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* hook playlist id helper for in-app navigation ([691cc30](https://github.com/funkyotc/ytmusic-patches/commit/691cc3060f51997023d2d8f8bc190445856ec28f))
+
 ## [1.0.0-dev.8](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.7...v1.0.0-dev.8) (2026-11-30)
 
 ### 🐛 Bug Fixes

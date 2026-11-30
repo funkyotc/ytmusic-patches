@@ -1,3 +1,9 @@
+## [1.0.0-dev.8](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.7...v1.0.0-dev.8) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* capture playlist id from in-app navigation path ([bce3b9b](https://github.com/funkyotc/ytmusic-patches/commit/bce3b9b0da5cdbd4c48000e4ceee52f250981ab0))
+
 ## [1.0.0-dev.7](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.6...v1.0.0-dev.7) (2026-11-30)
 
 ### 🐛 Bug Fixes

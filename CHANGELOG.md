@@ -1,3 +1,9 @@
+## [1.0.0-dev.7](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.6...v1.0.0-dev.7) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* read shuffle preference from device-protected storage ([63ed1d3](https://github.com/funkyotc/ytmusic-patches/commit/63ed1d3c16db4dc4c3900761d3be0ba01eaf4e16))
+
 ## [1.0.0-dev.6](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.5...v1.0.0-dev.6) (2026-11-30)
 
 ### 🐛 Bug Fixes

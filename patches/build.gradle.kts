@@ -10,17 +10,16 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "app.funkyotc"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "funkyotc YT Music Patches"
+        description = "Personal patches for YouTube Music, built with Morphe"
+        source = "git@github.com:funkyotc/ytmusic-patches.git"
+        author = "funkyotc"
         contact = "na"
-        website = "na"
+        website = "https://github.com/funkyotc/ytmusic-patches"
         license = "GPLv3"
     }
 }

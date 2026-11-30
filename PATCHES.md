@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.3** (`dev`) · **3 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.4** (`dev`) · **4 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -21,6 +21,7 @@
 | Patch | Details |
 |---|---|
 | **Full playlist shuffle** | Shuffles the entire playlist on YouTube's servers instead of only the songs already loaded into the Up Next queue. Fixes shuffle on large playlists. |
+| **Long cast playback** | Requests more songs for the Up Next queue much earlier, so long cast sessions do not stop when the initially loaded queue runs out. |
 | **Shuffle play button** | Adds a Shuffle play button next to the Play button on playlist pages. Toggle it in Settings -&gt; Playback. |
 
 ---

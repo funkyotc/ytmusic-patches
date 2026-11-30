@@ -1,3 +1,9 @@
+## [1.0.0-dev.4](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.3...v1.0.0-dev.4) (2026-11-30)
+
+### ✨ New Features
+
+* add Long cast playback patch ([2dd65ba](https://github.com/funkyotc/ytmusic-patches/commit/2dd65ba32678672a2aab9e00864322802f569056))
+
 ## [1.0.0-dev.3](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-11-30)
 
 ### ✨ New Features

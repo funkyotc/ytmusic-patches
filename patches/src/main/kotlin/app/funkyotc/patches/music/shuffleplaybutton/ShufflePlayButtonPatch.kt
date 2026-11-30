@@ -39,8 +39,8 @@ val shufflePlayButtonPatch = patch(
             }
         }
 
-        // Capture the playlist browse id.
-        BrowseIdFingerprint.let { fingerprint ->
+        // Capture the playlist browse id from both navigation paths.
+        listOf(BrowseIdFingerprint, PlaylistPresenterBrowseIdFingerprint).forEach { fingerprint ->
             val match = fingerprint.instructionMatches.last()
             val browseIdRegister = match.instruction.registersUsed.first()
             fingerprint.method.addInstructions(

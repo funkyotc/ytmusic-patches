@@ -32,3 +32,17 @@ internal object BrowseIdFingerprint : Fingerprint(
         methodCall(definingClass = "Ljava/lang/String;", name = "startsWith", location = MatchAfterWithin(5))
     )
 )
+
+/**
+ * Playlist presenter gF(ktz) used by in-app navigation. Captures the same browse id
+ * when the user opens a playlist from Library.
+ */
+internal object PlaylistPresenterBrowseIdFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        string("VL"),
+        methodCall(definingClass = "Ljava/lang/String;", name = "startsWith", location = MatchAfterWithin(8)),
+        string(" should refer to a playlist")
+    )
+)

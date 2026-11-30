@@ -1,8 +1,10 @@
 package app.funkyotc.patches.music.shuffleplaybutton
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
@@ -44,5 +46,21 @@ internal object PlaylistPresenterBrowseIdFingerprint : Fingerprint(
         string("VL"),
         methodCall(definingClass = "Ljava/lang/String;", name = "startsWith", location = MatchAfterWithin(8)),
         string(" should refer to a playlist")
+    )
+)
+
+/**
+ * Static helper that extracts the playlist id (without the VL prefix) from a watch endpoint.
+ * Called when opening a playlist from within the app.
+ */
+internal object PlaylistIdHelperFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("L"),
+    filters = listOf(
+        string("PPSV"),
+        string("VL"),
+        methodCall(definingClass = "Ljava/lang/String;", name = "substring", location = MatchAfterWithin(8)),
+        opcode(com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately())
     )
 )

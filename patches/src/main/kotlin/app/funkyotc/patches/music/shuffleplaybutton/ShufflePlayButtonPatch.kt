@@ -39,13 +39,21 @@ val shufflePlayButtonPatch = patch(
             }
         }
 
-        // Capture the playlist browse id from both navigation paths.
+        // Capture the playlist browse id from all navigation paths.
         listOf(BrowseIdFingerprint, PlaylistPresenterBrowseIdFingerprint).forEach { fingerprint ->
             val match = fingerprint.instructionMatches.last()
             val browseIdRegister = match.instruction.registersUsed.first()
             fingerprint.method.addInstructions(
                 match.index,
                 "invoke-static { v$browseIdRegister }, $EXTENSION_CLASS->setBrowseId(Ljava/lang/String;)V"
+            )
+        }
+        PlaylistIdHelperFingerprint.let { fingerprint ->
+            val match = fingerprint.instructionMatches.last()
+            val register = match.getInstruction<com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction>().registerA
+            fingerprint.method.addInstructions(
+                match.index + 1,
+                "invoke-static { v$register }, $EXTENSION_CLASS->setBrowseIdWithoutPrefix(Ljava/lang/String;)V"
             )
         }
 

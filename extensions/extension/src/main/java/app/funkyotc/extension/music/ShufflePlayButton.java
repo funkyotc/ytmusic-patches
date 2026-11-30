@@ -43,6 +43,11 @@ public final class ShufflePlayButton {
         if (root != null) root.postDelayed(ShufflePlayButton::tryAddButton, 500);
     }
 
+    /** Injection point for the helper that returns the id without the VL prefix. */
+    public static void setBrowseIdWithoutPrefix(String id) {
+        if (id != null && !id.isEmpty()) setBrowseId("VL" + id);
+    }
+
     private static void tryAddButton() {
         try {
             View root = rootRef.get();

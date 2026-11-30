@@ -62,27 +62,36 @@ continuation when fewer than 10 items remain. Model on upstream `SonosCastManage
 (`STARTED_POLLS_BEFORE_RESTART`, 1-minute renewed wake lock). Optionally suppress the
 spoof-video-streams player request while casting.
 
-## 3. Shuffle-play button next to the playlist play button — planned
+## 3. Shuffle-play button next to the playlist play button — implemented
 
-The playlist detail header is `res/layout/detail_page_header.xml` inflated into
+**Patch:** `Shuffle play button` (`patches/src/main/kotlin/app/funkyotc/patches/music/shuffleplaybutton/`).
+
+**Implementation:**
+- `HeaderConstructorFingerprint` matches the base detail-page header constructor via
+  `resourceLiteral(ID, "top_level_menu_buttons_anchor")` and injects a call to
+  `ShufflePlayButton.onHeaderCreated(p3)`.
+- `BrowseIdFingerprint` matches `EntitiesFragmentPresenter.e(bqlf, Map, jmx)` by its browse
+  strings and captures the `VL...` id with `registersUsed`.
+- The extension adds a `TouchImageView` (shuffle icon) to the right of the play/menu anchors,
+  only when the current browse id is a playlist and the toggle is on. Clicking it opens
+  `https://music.youtube.com/watch?list=<id>&shuffle=1`, the same URL the app itself uses.
+- The toggle is added to Settings → Playback as a plain `SwitchPreference` with key
+  `funky_shuffle_play_button`, and read from the default SharedPreferences file.
+
+**Validation:** `--validate` patch run succeeds; both fingerprints match uniquely; the patched
+APK contains the new strings, preference resource and extension dex entry.
+
+**Still to verify on a device:** button placement beside Play, the toggle appearing and
+persisting, and that the URL actually starts full-playlist shuffle on the playlist page.
+
+Background: the playlist detail header is `res/layout/detail_page_header.xml` inflated into
 `editable_playlist_header.xml`. The play button is *server-driven*: `qnb.f(RecyclerView, bxhr, ...)`
 fills `R.id.top_level_menu_buttons_anchor` from `bxhr.d`; `qvo.gU` calls `qnl.m/f` to bind it.
-There is no static play button view to clone.
-
-Implementation approach:
-- Hook `qpw.<init>` (fingerprint: `resourceLiteral(ID, "top_level_menu_buttons_anchor")`
-  + `findViewById`) to add a `TouchImageView` beside the anchor at runtime.
-- Hook `irf` where `bppw.c` (the browse id) is read; if it starts with `VL`, store it in the
-  extension.
-- On click, start an `ACTION_VIEW` intent to
-  `https://music.youtube.com/watch?list=<browseId>&shuffle=1` with the app's own package.
-  This is the same URL the app itself uses in `BluetoothA2dpService`.
-- Expose it via a preference toggle (needs adding the shared settings resources to this
-  minimal template bundle), or initially as a patch option.
+There is no static play button view to clone, so the button is added at runtime.
 
 ## Notes
 
-- The template bundle has no settings library; a full in-app preference requires adding
-  `morphe-patches-library` dependency and settings resource patch.
+- The template bundle has no settings library, so the toggle is a plain `SwitchPreference`
+  stored in the default SharedPreferences file rather than a Morphe shared setting.
 - Patches must be built with `.\gradlew.bat buildAndroid` inside `ytmusic-patches`.
 - Morphe Desktop CLI must run on JDK 21 (`tools/jdk21`); JDK 24 breaks BouncyCastle signing.

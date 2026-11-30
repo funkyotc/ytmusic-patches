@@ -1,0 +1,34 @@
+package app.funkyotc.patches.music.shuffleplaybutton
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
+import app.morphe.patcher.string
+
+/**
+ * Base detail-page header constructor. Holds the root View as parameter 3 (p3).
+ */
+internal object HeaderConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    parameters = listOf("Landroid/content/Context;", "L", "Landroid/view/View;", "L", "L", "L"),
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "top_level_menu_buttons_anchor"),
+        methodCall(name = "findViewById", location = MatchAfterWithin(5))
+    )
+)
+
+/**
+ * EntitiesFragmentPresenter.e(): captures the browse id string used in the VL checks.
+ */
+internal object BrowseIdFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "Ljava/util/Map;", "L"),
+    filters = listOf(
+        string("FEmusic_liked"),
+        string("FEmusic_immersive_preview"),
+        string("VL"),
+        methodCall(definingClass = "Ljava/lang/String;", name = "startsWith", location = MatchAfterWithin(5))
+    )
+)

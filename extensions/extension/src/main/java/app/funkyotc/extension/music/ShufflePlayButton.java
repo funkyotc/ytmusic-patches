@@ -55,10 +55,7 @@ public final class ShufflePlayButton {
                 Log.d(TAG, "tryAddButton: no root view yet");
                 return;
             }
-            if (!browseId.startsWith("VL")) {
-                Log.d(TAG, "tryAddButton: not a playlist: " + browseId);
-                return;
-            }
+            Log.d(TAG, "tryAddButton: browseId=" + browseId);
 
             Context context = root.getContext();
             boolean enabled = isPreferenceEnabled(context);
@@ -184,12 +181,42 @@ public final class ShufflePlayButton {
     private static View.OnClickListener shuffleListener(Context context) {
         return v -> {
             String id = browseId;
-            if (!id.startsWith("VL")) return;
-            Intent intent = new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://music.youtube.com/watch?list=" + id + "&shuffle=1"));
-            intent.setPackage(context.getPackageName());
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
+            if (id.startsWith("VL")) {
+                Intent intent = new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://music.youtube.com/watch?list=" + id + "&shuffle=1"));
+                intent.setPackage(context.getPackageName());
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(intent);
+                return;
+            }
+
+            // No playlist id available: press Play, then enable the player's shuffle button.
+            Log.d(TAG, "shuffleListener: fallback to play + shuffle buttons");
+            View root = rootRef.get();
+            if (root == null) return;
+            int playId = context.getResources().getIdentifier(
+                    "music_play_button", "id", context.getPackageName());
+            View playButton = root.findViewById(playId);
+            if (playButton != null) playButton.performClick();
+            root.postDelayed(() -> clickShuffleButton(context, root), 1500);
         };
+    }
+
+    private static void clickShuffleButton(Context context, View root) {
+        View windowView = root.getRootView();
+        String[] shuffleIds = {
+                "playback_queue_shuffle_button_view",
+                "overlay_queue_shuffle_button_view"
+        };
+        for (String name : shuffleIds) {
+            int id = context.getResources().getIdentifier(name, "id", context.getPackageName());
+            if (id == 0) continue;
+            View button = windowView.findViewById(id);
+            if (button == null) continue;
+            button.performClick();
+            Log.d(TAG, "clickShuffleButton: clicked " + name);
+            return;
+        }
+        Log.d(TAG, "clickShuffleButton: no shuffle button found");
     }
 }

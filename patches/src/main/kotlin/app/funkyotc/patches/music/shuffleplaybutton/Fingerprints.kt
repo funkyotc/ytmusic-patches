@@ -3,11 +3,13 @@ package app.funkyotc.patches.music.shuffleplaybutton
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.Opcode
 
 /**
  * Base detail-page header constructor. Holds the root View as parameter 3 (p3).
@@ -61,6 +63,20 @@ internal object PlaylistIdHelperFingerprint : Fingerprint(
         string("PPSV"),
         string("VL"),
         methodCall(definingClass = "Ljava/lang/String;", name = "substring", location = MatchAfterWithin(8)),
-        opcode(com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately())
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately())
+    )
+)
+
+/**
+ * MusicElementHeaderPresenter.gU(bfbo, bxvm): binds the Litho/Elements playlist header
+ * into elements_container (ViewGroup) using the header Element proto bytes (byte[]).
+ */
+internal object ElementHeaderBindFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "L"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "Landroid/view/ViewGroup;"),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "[B"),
+        string("Error parsing Element ProtoBytes.")
     )
 )

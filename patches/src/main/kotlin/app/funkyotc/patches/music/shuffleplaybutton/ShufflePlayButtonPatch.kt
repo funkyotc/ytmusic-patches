@@ -35,7 +35,7 @@ val shufflePlayButtonPatch = patch(
                 setAttribute("android:key", PREFERENCE_KEY)
                 setAttribute("android:title", "@string/funky_shuffle_play_button_title")
                 setAttribute("android:summary", "@string/funky_shuffle_play_button_summary")
-                setAttribute("android:defaultValue", "false")
+                setAttribute("android:defaultValue", "true")
             }
         }
 
@@ -62,6 +62,24 @@ val shufflePlayButtonPatch = patch(
             addInstructions(
                 implementation!!.instructions.size - 1,
                 "invoke-static { p3 }, $EXTENSION_CLASS->setRootView(Landroid/view/View;)V"
+            )
+        }
+
+        // Capture the Litho elements container and header proto bytes when a playlist/album header binds.
+        ElementHeaderBindFingerprint.let { fingerprint ->
+            val viewGroupMatch = fingerprint.instructionMatches[0]
+            val bytesMatch = fingerprint.instructionMatches[1]
+            val viewGroupReg = viewGroupMatch.getInstruction<com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction>().registerA
+            val bytesReg = bytesMatch.getInstruction<com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction>().registerA
+
+            // Inject at higher index first so the lower index does not shift.
+            fingerprint.method.addInstructions(
+                bytesMatch.index + 1,
+                "invoke-static/range { v$bytesReg .. v$bytesReg }, $EXTENSION_CLASS->setElementHeaderBytes([B)V"
+            )
+            fingerprint.method.addInstructions(
+                viewGroupMatch.index + 1,
+                "invoke-static/range { v$viewGroupReg .. v$viewGroupReg }, $EXTENSION_CLASS->setElementHeaderContainer(Landroid/view/ViewGroup;)V"
             )
         }
     }

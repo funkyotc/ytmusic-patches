@@ -3,17 +3,30 @@ package app.funkyotc.extension.music;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.util.Log;
-import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @SuppressWarnings("unused")
 public final class ShufflePlayButton {
@@ -21,59 +34,292 @@ public final class ShufflePlayButton {
     private static final String TAG = "funkyShuffle";
     private static final String PREFERENCE_KEY = "funky_shuffle_play_button";
     private static final String VIEW_TAG = "funky_shuffle_play_button";
+    private static final String SHUFFLE_DESC = "Shuffle play";
     private static final String COMMENT_ICON = "yt_outline_message_bubble_right_vd_theme_24";
     private static final String SHUFFLE_ICON = "yt_outline_experimental_shuffle_vd_theme_24";
+    private static final String COMPONENT_HOST_CLASS = "com.facebook.litho.ComponentHost";
+
+    private static final Pattern PLAYLIST_ID_PATTERN = Pattern.compile(
+            "(?:VL)?((?:PL|OLAK5uy_|RDCLAK5uy_|RDTMAK5uy_|RDAMPL|RDAMVM|UU|FL|LL)[A-Za-z0-9_-]{14,48})");
+
+    private static final Set<View> observedContainers =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> replacedButtons =
+            Collections.newSetFromMap(new WeakHashMap<>());
 
     private static String browseId = "";
-    private static java.lang.ref.WeakReference<View> rootRef = new java.lang.ref.WeakReference<>(null);
+    private static WeakReference<View> rootRef = new WeakReference<>(null);
+    private static WeakReference<ViewGroup> elementsContainerRef = new WeakReference<>(null);
 
     /** Injection point. */
     public static void setRootView(View root) {
         Log.d(TAG, "setRootView: " + root);
-        rootRef = new java.lang.ref.WeakReference<>(root);
-        tryAddButton();
+        rootRef = new WeakReference<>(root);
+        scheduleAttempts(root);
+    }
+
+    /** Injection point from MusicElementHeaderPresenter.gU. */
+    public static void setElementHeaderContainer(ViewGroup container) {
+        Log.d(TAG, "setElementHeaderContainer: " + container);
+        ViewGroup previous = elementsContainerRef.get();
+        if (container != null && container != previous) {
+            browseId = "";
+        }
+        elementsContainerRef = new WeakReference<>(container);
+        attachLayoutObserver(container);
+        scheduleAttempts(container);
+    }
+
+    /** Injection point from MusicElementHeaderPresenter.gU. */
+    public static void setElementHeaderBytes(byte[] protoBytes) {
+        if (protoBytes == null || protoBytes.length == 0) return;
+        String extracted = extractPlaylistId(protoBytes);
+        Log.d(TAG, "setElementHeaderBytes: len=" + protoBytes.length + " extracted=" + extracted);
+        if (!extracted.isEmpty()) {
+            browseId = extracted;
+        }
+        View target = elementsContainerRef.get();
+        if (target == null) target = rootRef.get();
+        scheduleAttempts(target);
     }
 
     /** Injection point. */
     public static void setBrowseId(String id) {
-        browseId = id != null ? id : "";
-        Log.d(TAG, "setBrowseId: " + browseId);
-        tryAddButton();
-        View root = rootRef.get();
-        if (root != null) root.postDelayed(ShufflePlayButton::tryAddButton, 500);
+        String normalized = normalizePlaylistId(id);
+        Log.d(TAG, "setBrowseId: raw=" + id + " normalized=" + normalized);
+        if (!normalized.isEmpty()) {
+            browseId = normalized;
+        }
+        View target = elementsContainerRef.get();
+        if (target == null) target = rootRef.get();
+        scheduleAttempts(target);
     }
 
     /** Injection point for the helper that returns the id without the VL prefix. */
     public static void setBrowseIdWithoutPrefix(String id) {
-        if (id != null && !id.isEmpty()) setBrowseId("VL" + id);
+        if (id != null && !id.isEmpty()) setBrowseId(id);
+    }
+
+    private static void scheduleAttempts(View view) {
+        tryAddButton();
+        if (view != null) {
+            view.post(ShufflePlayButton::tryAddButton);
+            view.postDelayed(ShufflePlayButton::tryAddButton, 150);
+            view.postDelayed(ShufflePlayButton::tryAddButton, 500);
+            view.postDelayed(ShufflePlayButton::tryAddButton, 1200);
+        }
+    }
+
+    private static void attachLayoutObserver(ViewGroup container) {
+        if (container == null) return;
+        if (!observedContainers.add(container)) return;
+        container.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                ViewGroup current = elementsContainerRef.get();
+                if (current != container || !container.isAttachedToWindow()) {
+                    observedContainers.remove(container);
+                    if (container.getViewTreeObserver().isAlive()) {
+                        container.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                    }
+                    return;
+                }
+                tryAddButton();
+            }
+        });
+    }
+
+    private static String normalizePlaylistId(String id) {
+        if (id == null || id.isEmpty()) return "";
+        if ("FEmusic_liked_videos".equals(id) || "VLLM".equals(id) || "LM".equals(id)) {
+            return "LM";
+        }
+        String stripped = (id.startsWith("VL") && id.length() > 2) ? id.substring(2) : id;
+        if ("LM".equals(stripped)) return "LM";
+        Matcher matcher = PLAYLIST_ID_PATTERN.matcher(stripped);
+        if (matcher.matches()) {
+            return matcher.group(1);
+        }
+        return "";
+    }
+
+    private static String extractPlaylistId(byte[] protoBytes) {
+        try {
+            String ascii = new String(protoBytes, StandardCharsets.ISO_8859_1);
+            Matcher matcher = PLAYLIST_ID_PATTERN.matcher(ascii);
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+            if (ascii.contains("VLLM") || ascii.contains("FEmusic_liked_videos")) {
+                return "LM";
+            }
+        } catch (Exception ex) {
+            Log.e(TAG, "extractPlaylistId failure", ex);
+        }
+        return "";
     }
 
     private static void tryAddButton() {
         try {
+            ViewGroup elementsContainer = elementsContainerRef.get();
             View root = rootRef.get();
-            if (root == null) {
-                Log.d(TAG, "tryAddButton: no root view yet");
+            View searchRoot = elementsContainer != null ? elementsContainer : root;
+            if (searchRoot == null) {
                 return;
             }
-            Log.d(TAG, "tryAddButton: browseId=" + browseId);
 
-            Context context = root.getContext();
+            Context context = searchRoot.getContext();
             boolean enabled = isPreferenceEnabled(context);
-            Log.d(TAG, "tryAddButton: preference=" + enabled);
-            if (!enabled) return;
+            if (!enabled) {
+                Log.d(TAG, "tryAddButton: preference=false");
+                return;
+            }
 
             int shuffleDrawableId = context.getResources().getIdentifier(
                     SHUFFLE_ICON, "drawable", context.getPackageName());
-            if (shuffleDrawableId == 0) return;
+            if (shuffleDrawableId == 0) {
+                Log.d(TAG, "tryAddButton: shuffle drawable not found");
+                return;
+            }
 
-            // Preferred: repurpose the existing comment button in the header button row.
-            if (replaceCommentButton(root, context, shuffleDrawableId)) return;
+            // 1. Preferred: replace the Litho/Elements "View comments" button in the playlist header.
+            if (replaceLithoCommentButton(searchRoot, context, shuffleDrawableId)) return;
 
-            // Fallback: add a standalone button beside the header buttons.
-            addStandaloneButton(root, context, shuffleDrawableId);
+            // 2. Fallback: legacy XML comment button matched by drawable.
+            if (root != null && replaceCommentButton(root, context, shuffleDrawableId)) return;
+
+            // 3. Fallback: add a standalone button beside the legacy header buttons.
+            if (root != null) addStandaloneButton(root, context, shuffleDrawableId);
         } catch (Exception ex) {
             Log.e(TAG, "tryAddButton failure", ex);
         }
+    }
+
+    private static boolean replaceLithoCommentButton(View root, Context context, int shuffleDrawableId) {
+        View commentButton = findCommentButtonByDescription(root);
+        if (commentButton == null) {
+            return findAlreadyReplacedButton(root) != null;
+        }
+
+        ImageView iconView = findFirstImageView(commentButton);
+        if (iconView != null) {
+            iconView.setImageResource(shuffleDrawableId);
+            iconView.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+        }
+
+        // Neutralize Litho/Elements touch and gesture listeners so tapping doesn't open Comments.
+        commentButton.setOnTouchListener(null);
+        commentButton.setOnLongClickListener(null);
+        commentButton.setOnContextClickListener(null);
+        clearLithoDispatchTouchHook(commentButton);
+
+        commentButton.setContentDescription(SHUFFLE_DESC);
+        commentButton.setClickable(true);
+        commentButton.setOnClickListener(shuffleListener(context));
+        replacedButtons.add(commentButton);
+        Log.d(TAG, "tryAddButton: replaced Litho comment button (playlistId=" + browseId + ")");
+        return true;
+    }
+
+    /**
+     * Litho's ComponentHost can dispatch touch events to an internal hook before calling
+     * super.dispatchTouchEvent(). Clear any field on ComponentHost whose type exposes a
+     * (View, MotionEvent) handler so Elements' tap/touch logic cannot fire alongside our click.
+     */
+    private static void clearLithoDispatchTouchHook(View view) {
+        if (view == null || !COMPONENT_HOST_CLASS.equals(view.getClass().getName())) return;
+        try {
+            for (Field field : view.getClass().getDeclaredFields()) {
+                Class<?> fieldType = field.getType();
+                if (fieldType.isPrimitive() || fieldType.isArray()) continue;
+                String typeName = fieldType.getName();
+                if (typeName.startsWith("java.") || typeName.startsWith("android.")) continue;
+                field.setAccessible(true);
+                Object value = field.get(view);
+                if (value == null) continue;
+                if (hasViewMotionEventMethod(fieldType)) {
+                    field.set(view, null);
+                    Log.d(TAG, "clearLithoDispatchTouchHook: cleared " + field.getName() + " (" + typeName + ")");
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "clearLithoDispatchTouchHook failed", t);
+        }
+    }
+
+    private static boolean hasViewMotionEventMethod(Class<?> type) {
+        for (Method method : type.getDeclaredMethods()) {
+            Class<?>[] params = method.getParameterTypes();
+            if (params.length == 2 && params[0] == View.class && params[1] == MotionEvent.class) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static View findCommentButtonByDescription(View view) {
+        if (view == null) return null;
+        CharSequence desc = view.getContentDescription();
+        if (desc != null && view.isClickable()) {
+            String lower = desc.toString().toLowerCase(Locale.ROOT);
+            if (lower.equals("view comments") || lower.equals("comments") || lower.contains("comment")) {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findCommentButtonByDescription(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static View findAlreadyReplacedButton(View view) {
+        if (view == null) return null;
+        if (replacedButtons.contains(view) && SHUFFLE_DESC.equals(view.getContentDescription())) {
+            return view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findAlreadyReplacedButton(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static ImageView findFirstImageView(View view) {
+        if (view instanceof ImageView) return (ImageView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ImageView found = findFirstImageView(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static View findPlayButtonByDescription(View view) {
+        if (view == null) return null;
+        CharSequence desc = view.getContentDescription();
+        if (desc != null && view.isClickable()) {
+            String lower = desc.toString().toLowerCase(Locale.ROOT);
+            if (lower.equals("play") || lower.equals("play all")) {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findPlayButtonByDescription(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static boolean replaceCommentButton(View root, Context context, int shuffleDrawableId) {
@@ -90,13 +336,13 @@ public final class ShufflePlayButton {
         for (ImageView imageView : imageViews) {
             Drawable current = imageView.getDrawable();
             if (current == null || current.getConstantState() != commentState) continue;
-            if (VIEW_TAG.equals(imageView.getTag())) return true;
+            if (replacedButtons.contains(imageView)) return true;
 
             imageView.setImageResource(shuffleDrawableId);
-            imageView.setContentDescription("Shuffle play");
-            imageView.setTag(VIEW_TAG);
+            imageView.setContentDescription(SHUFFLE_DESC);
             imageView.setOnClickListener(shuffleListener(context));
-            Log.d(TAG, "tryAddButton: replaced comment button");
+            replacedButtons.add(imageView);
+            Log.d(TAG, "tryAddButton: replaced legacy comment button");
             return true;
         }
         return false;
@@ -133,7 +379,7 @@ public final class ShufflePlayButton {
         ImageView button = new ImageView(context);
         button.setTag(VIEW_TAG);
         button.setImageResource(shuffleDrawableId);
-        button.setContentDescription("Shuffle play");
+        button.setContentDescription(SHUFFLE_DESC);
 
         if (container instanceof RelativeLayout) {
             RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(size, size);
@@ -153,52 +399,54 @@ public final class ShufflePlayButton {
 
     private static boolean isPreferenceEnabled(Context context) {
         String defaultName = context.getPackageName() + "_preferences";
-        String[] names = { defaultName, "preferences", "funky_settings" };
-        android.content.Context[] contexts = { context };
+        String[] names = { "youtube", defaultName, "preferences", "funky_settings" };
+        Context[] contexts = { context };
         if (android.os.Build.VERSION.SDK_INT >= 24) {
-            contexts = new android.content.Context[] { context, context.createDeviceProtectedStorageContext() };
+            contexts = new Context[] { context, context.createDeviceProtectedStorageContext() };
         }
-        for (android.content.Context candidate : contexts) {
+        for (Context candidate : contexts) {
             for (String name : names) {
                 SharedPreferences preferences = candidate.getSharedPreferences(name, Context.MODE_PRIVATE);
-                if (preferences.getBoolean(PREFERENCE_KEY, false)) {
-                    Log.d(TAG, "isPreferenceEnabled: found in " + name
-                            + (candidate == context ? " (credential)" : " (device protected)"));
-                    return true;
+                if (preferences.contains(PREFERENCE_KEY)) {
+                    return preferences.getBoolean(PREFERENCE_KEY, true);
                 }
             }
         }
-        java.io.File dir = new java.io.File(context.getFilesDir().getParentFile(), "shared_prefs");
-        java.io.File[] files = dir.listFiles();
-        StringBuilder found = new StringBuilder();
-        if (files != null) {
-            for (java.io.File file : files) found.append(file.getName()).append(' ');
-        }
-        Log.d(TAG, "isPreferenceEnabled: not found; files=" + found);
-        return false;
+        return true;
     }
 
     private static View.OnClickListener shuffleListener(Context context) {
         return v -> {
-            String id = browseId;
-            if (id.startsWith("VL")) {
+            String playlistId = normalizePlaylistId(browseId);
+            Log.d(TAG, "shuffleListener clicked: playlistId=" + playlistId);
+            if (!playlistId.isEmpty()) {
                 Intent intent = new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://music.youtube.com/watch?list=" + id + "&shuffle=1"));
+                        Uri.parse("https://music.youtube.com/watch?list=" + playlistId + "&shuffle=1"));
                 intent.setPackage(context.getPackageName());
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 context.startActivity(intent);
                 return;
             }
 
-            // No playlist id available: press Play, then enable the player's shuffle button.
-            Log.d(TAG, "shuffleListener: fallback to play + shuffle buttons");
-            View root = rootRef.get();
-            if (root == null) return;
-            int playId = context.getResources().getIdentifier(
-                    "music_play_button", "id", context.getPackageName());
-            View playButton = root.findViewById(playId);
-            if (playButton != null) playButton.performClick();
-            root.postDelayed(() -> clickShuffleButton(context, root), 1500);
+            // Fallback: press the header Play button, then click the player's shuffle button.
+            Log.d(TAG, "shuffleListener: fallback to header play + shuffle buttons");
+            View searchRoot = elementsContainerRef.get();
+            if (searchRoot == null) searchRoot = rootRef.get();
+            if (searchRoot == null) return;
+
+            View playButton = findPlayButtonByDescription(searchRoot);
+            if (playButton == null) {
+                int playId = context.getResources().getIdentifier(
+                        "music_play_button", "id", context.getPackageName());
+                if (playId != 0) playButton = searchRoot.findViewById(playId);
+            }
+            if (playButton != null) {
+                playButton.performClick();
+                View finalRoot = searchRoot;
+                searchRoot.postDelayed(() -> clickShuffleButton(context, finalRoot), 1500);
+            } else {
+                Log.d(TAG, "shuffleListener: no play button found");
+            }
         };
     }
 

@@ -1,3 +1,9 @@
+## [1.0.0-dev.11](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.10...v1.0.0-dev.11) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* replace Litho playlist comment button and neutralize touch handlers ([e72e8ba](https://github.com/funkyotc/ytmusic-patches/commit/e72e8ba54cfdedba3433853a6670b97c9e0dac43))
+
 ## [1.0.0-dev.10](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.9...v1.0.0-dev.10) (2026-11-30)
 
 ### 🐛 Bug Fixes

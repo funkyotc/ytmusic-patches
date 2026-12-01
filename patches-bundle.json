@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-30T06:55:37",
-  "description": "## [1.0.0-dev.10](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.9...v1.0.0-dev.10) (2026-11-30)\n\n### 🐛 Bug Fixes\n\n* play and shuffle fallback when playlist id is unavailable ([a90093b](https://github.com/funkyotc/ytmusic-patches/commit/a90093b171918eb6e8c556b4c605919cbe0577a1))",
-  "download_url": "https://github.com/funkyotc/ytmusic-patches/releases/download/v1.0.0-dev.10/patches-1.0.0-dev.10.mpp",
+  "created_at": "2026-12-01T23:57:57",
+  "description": "## [1.0.0-dev.11](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.10...v1.0.0-dev.11) (2026-12-01)\n\n### 🐛 Bug Fixes\n\n* replace Litho playlist comment button and neutralize touch handlers ([e72e8ba](https://github.com/funkyotc/ytmusic-patches/commit/e72e8ba54cfdedba3433853a6670b97c9e0dac43))",
+  "download_url": "https://github.com/funkyotc/ytmusic-patches/releases/download/v1.0.0-dev.11/patches-1.0.0-dev.11.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.10"
+  "version": "1.0.0-dev.11"
 }

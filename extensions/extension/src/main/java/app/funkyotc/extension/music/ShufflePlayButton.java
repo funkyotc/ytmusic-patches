@@ -40,7 +40,7 @@ public final class ShufflePlayButton {
     private static final String COMPONENT_HOST_CLASS = "com.facebook.litho.ComponentHost";
 
     private static final Pattern PLAYLIST_ID_PATTERN = Pattern.compile(
-            "(?:VL)?((?:PL|OLAK5uy_|RDCLAK5uy_|RDTMAK5uy_|RDAMPL|RDAMVM|UU|FL|LL)[A-Za-z0-9_-]{14,48})");
+            "(?:VL)?((?:PL|OLAK5uy_|RDCLAK5uy_|RDTMAK5uy_|RDAMPL|RDAMVM|RDEM|RDQM|UU|FL|LL)[A-Za-z0-9_-]{14,48})");
 
     private static final Set<View> observedContainers =
             Collections.newSetFromMap(new WeakHashMap<>());
@@ -182,8 +182,12 @@ public final class ShufflePlayButton {
                 return;
             }
 
-            // 1. Preferred: replace the Litho/Elements "View comments" button in the playlist header.
-            if (replaceLithoCommentButton(searchRoot, context, shuffleDrawableId)) return;
+            // 1. Preferred: replace the Litho/Elements "View comments" (or "Share") button in the header.
+            if (replaceLithoHeaderButton(searchRoot, context, shuffleDrawableId)) return;
+
+            // Never run legacy XML fallbacks when a Litho header is active — otherwise
+            // addStandaloneButton can attach to a song row's contextual_menu_anchor.
+            if (elementsContainer != null) return;
 
             // 2. Fallback: legacy XML comment button matched by drawable.
             if (root != null && replaceCommentButton(root, context, shuffleDrawableId)) return;
@@ -195,29 +199,40 @@ public final class ShufflePlayButton {
         }
     }
 
-    private static boolean replaceLithoCommentButton(View root, Context context, int shuffleDrawableId) {
-        View commentButton = findCommentButtonByDescription(root);
-        if (commentButton == null) {
-            return findAlreadyReplacedButton(root) != null;
+    private static boolean replaceLithoHeaderButton(View root, Context context, int shuffleDrawableId) {
+        if (findAlreadyReplacedButton(root) != null) {
+            return true;
         }
 
-        ImageView iconView = findFirstImageView(commentButton);
+        // Prefer "View comments" (public playlists). Fall back to "Share" (private playlists,
+        // mixes, albums) only when a header "Play" button is also present.
+        View targetButton = findCommentButtonByDescription(root);
+        String replacedKind = "comment";
+        if (targetButton == null && findPlayButtonByDescription(root) != null) {
+            targetButton = findShareButtonByDescription(root);
+            replacedKind = "share";
+        }
+        if (targetButton == null) {
+            return false;
+        }
+
+        ImageView iconView = findFirstImageView(targetButton);
         if (iconView != null) {
             iconView.setImageResource(shuffleDrawableId);
             iconView.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
         }
 
-        // Neutralize Litho/Elements touch and gesture listeners so tapping doesn't open Comments.
-        commentButton.setOnTouchListener(null);
-        commentButton.setOnLongClickListener(null);
-        commentButton.setOnContextClickListener(null);
-        clearLithoDispatchTouchHook(commentButton);
+        // Neutralize Litho/Elements touch and gesture listeners so tapping doesn't open Comments/Share.
+        targetButton.setOnTouchListener(null);
+        targetButton.setOnLongClickListener(null);
+        targetButton.setOnContextClickListener(null);
+        clearLithoDispatchTouchHook(targetButton);
 
-        commentButton.setContentDescription(SHUFFLE_DESC);
-        commentButton.setClickable(true);
-        commentButton.setOnClickListener(shuffleListener(context));
-        replacedButtons.add(commentButton);
-        Log.d(TAG, "tryAddButton: replaced Litho comment button (playlistId=" + browseId + ")");
+        targetButton.setContentDescription(SHUFFLE_DESC);
+        targetButton.setClickable(true);
+        targetButton.setOnClickListener(shuffleListener(context));
+        replacedButtons.add(targetButton);
+        Log.d(TAG, "tryAddButton: replaced Litho " + replacedKind + " button (playlistId=" + browseId + ")");
         return true;
     }
 
@@ -270,6 +285,25 @@ public final class ShufflePlayButton {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View found = findCommentButtonByDescription(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static View findShareButtonByDescription(View view) {
+        if (view == null) return null;
+        CharSequence desc = view.getContentDescription();
+        if (desc != null && view.isClickable()) {
+            String lower = desc.toString().toLowerCase(Locale.ROOT);
+            if (lower.equals("share") || lower.startsWith("share ")) {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findShareButtonByDescription(group.getChildAt(i));
                 if (found != null) return found;
             }
         }

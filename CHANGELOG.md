@@ -1,3 +1,9 @@
+## [1.0.0-dev.13](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.12...v1.0.0-dev.13) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* clear stale Litho container on navigation and support Supermix header ([8a173aa](https://github.com/funkyotc/ytmusic-patches/commit/8a173aaa7dde8ef83d23f20ecd534469c7a145aa))
+
 ## [1.0.0-dev.12](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.11...v1.0.0-dev.12) (2026-12-02)
 
 ### 🐛 Bug Fixes

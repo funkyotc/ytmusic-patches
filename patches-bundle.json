@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T23:57:57",
-  "description": "## [1.0.0-dev.11](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.10...v1.0.0-dev.11) (2026-12-01)\n\n### 🐛 Bug Fixes\n\n* replace Litho playlist comment button and neutralize touch handlers ([e72e8ba](https://github.com/funkyotc/ytmusic-patches/commit/e72e8ba54cfdedba3433853a6670b97c9e0dac43))",
-  "download_url": "https://github.com/funkyotc/ytmusic-patches/releases/download/v1.0.0-dev.11/patches-1.0.0-dev.11.mpp",
+  "created_at": "2026-12-02T01:49:29",
+  "description": "## [1.0.0-dev.12](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.11...v1.0.0-dev.12) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* replace Share button on private playlists/mixes and guard legacy fallback ([73923cf](https://github.com/funkyotc/ytmusic-patches/commit/73923cfdcd4220a6bc9a1f692ba4fba780096d79))",
+  "download_url": "https://github.com/funkyotc/ytmusic-patches/releases/download/v1.0.0-dev.12/patches-1.0.0-dev.12.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.11"
+  "version": "1.0.0-dev.12"
 }

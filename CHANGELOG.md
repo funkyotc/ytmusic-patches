@@ -1,3 +1,9 @@
+## [1.0.0-dev.12](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.11...v1.0.0-dev.12) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* replace Share button on private playlists/mixes and guard legacy fallback ([73923cf](https://github.com/funkyotc/ytmusic-patches/commit/73923cfdcd4220a6bc9a1f692ba4fba780096d79))
+
 ## [1.0.0-dev.11](https://github.com/funkyotc/ytmusic-patches/compare/v1.0.0-dev.10...v1.0.0-dev.11) (2026-12-01)
 
 ### 🐛 Bug Fixes

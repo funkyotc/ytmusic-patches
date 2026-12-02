@@ -54,7 +54,15 @@ public final class ShufflePlayButton {
     /** Injection point. */
     public static void setRootView(View root) {
         Log.d(TAG, "setRootView: " + root);
+        View previous = rootRef.get();
+        if (root != null && root != previous) {
+            elementsContainerRef = new WeakReference<>(null);
+            browseId = "";
+        }
         rootRef = new WeakReference<>(root);
+        if (root instanceof ViewGroup) {
+            attachLayoutObserver((ViewGroup) root);
+        }
         scheduleAttempts(root);
     }
 
@@ -116,8 +124,11 @@ public final class ShufflePlayButton {
         container.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
             public void onGlobalLayout() {
-                ViewGroup current = elementsContainerRef.get();
-                if (current != container || !container.isAttachedToWindow()) {
+                ViewGroup currentElements = elementsContainerRef.get();
+                View currentRoot = rootRef.get();
+                boolean stillActive = (currentElements == container || currentRoot == container)
+                        && container.isAttachedToWindow();
+                if (!stillActive) {
                     observedContainers.remove(container);
                     if (container.getViewTreeObserver().isAlive()) {
                         container.getViewTreeObserver().removeOnGlobalLayoutListener(this);
@@ -182,33 +193,28 @@ public final class ShufflePlayButton {
                 return;
             }
 
-            // 1. Preferred: replace the Litho/Elements "View comments" (or "Share") button in the header.
-            if (replaceLithoHeaderButton(searchRoot, context, shuffleDrawableId)) return;
+            // 1. Preferred: replace "View comments" (or "Share") in the active header (Litho or XML).
+            if (replaceHeaderButton(searchRoot, context, shuffleDrawableId)) return;
 
-            // Never run legacy XML fallbacks when a Litho header is active — otherwise
-            // addStandaloneButton can attach to a song row's contextual_menu_anchor.
-            if (elementsContainer != null) return;
-
-            // 2. Fallback: legacy XML comment button matched by drawable.
-            if (root != null && replaceCommentButton(root, context, shuffleDrawableId)) return;
-
-            // 3. Fallback: add a standalone button beside the legacy header buttons.
-            if (root != null) addStandaloneButton(root, context, shuffleDrawableId);
+            // 2. Fallback: legacy XML comment button matched by drawable (only when not on a Litho header).
+            if (elementsContainer == null && root != null) {
+                replaceCommentButton(root, context, shuffleDrawableId);
+            }
         } catch (Exception ex) {
             Log.e(TAG, "tryAddButton failure", ex);
         }
     }
 
-    private static boolean replaceLithoHeaderButton(View root, Context context, int shuffleDrawableId) {
+    private static boolean replaceHeaderButton(View root, Context context, int shuffleDrawableId) {
         if (findAlreadyReplacedButton(root) != null) {
             return true;
         }
 
         // Prefer "View comments" (public playlists). Fall back to "Share" (private playlists,
-        // mixes, albums) only when a header "Play" button is also present.
+        // mixes, albums) only when a header Play button is also present.
         View targetButton = findCommentButtonByDescription(root);
         String replacedKind = "comment";
-        if (targetButton == null && findPlayButtonByDescription(root) != null) {
+        if (targetButton == null && hasHeaderPlayButton(root, context)) {
             targetButton = findShareButtonByDescription(root);
             replacedKind = "share";
         }
@@ -232,8 +238,15 @@ public final class ShufflePlayButton {
         targetButton.setClickable(true);
         targetButton.setOnClickListener(shuffleListener(context));
         replacedButtons.add(targetButton);
-        Log.d(TAG, "tryAddButton: replaced Litho " + replacedKind + " button (playlistId=" + browseId + ")");
+        Log.d(TAG, "tryAddButton: replaced header " + replacedKind + " button (playlistId=" + browseId + ")");
         return true;
+    }
+
+    private static boolean hasHeaderPlayButton(View root, Context context) {
+        if (findPlayButtonByDescription(root) != null) return true;
+        int playId = context.getResources().getIdentifier(
+                "music_play_button", "id", context.getPackageName());
+        return playId != 0 && root.findViewById(playId) != null;
     }
 
     /**
@@ -342,7 +355,7 @@ public final class ShufflePlayButton {
         CharSequence desc = view.getContentDescription();
         if (desc != null && view.isClickable()) {
             String lower = desc.toString().toLowerCase(Locale.ROOT);
-            if (lower.equals("play") || lower.equals("play all")) {
+            if (lower.equals("play") || lower.equals("play all") || lower.startsWith("play ")) {
                 return view;
             }
         }
